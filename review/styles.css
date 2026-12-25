@@ -485,6 +485,9 @@ button, input { font: inherit; }
 .branch-card small { margin-top: 7px; color: var(--muted); font: .75rem/1.35 Arial, sans-serif; }
 .branch-card:hover, .branch-card:focus-visible, .picker-branch:hover, .picker-branch:focus-visible, .search-result:hover, .search-result:focus-visible { border-color: var(--green); box-shadow: 0 4px 16px #173c3118; }
 .search-results { max-width: 980px; margin: 24px 0; }
+.home-search > .search-results { margin: 6px 0 0; }
+.home-search #homeSearchStatus { margin: 0 0 6px; scroll-margin-top: 72px; }
+.home-search #homeSearchStatus:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .search-results h3 { font-weight: 500; }
 #searchResultList { display: grid; gap: 7px; }
 .search-result { display: grid; grid-template-columns: 100px 1fr auto; gap: 12px; align-items: center; padding: 12px 14px; }
