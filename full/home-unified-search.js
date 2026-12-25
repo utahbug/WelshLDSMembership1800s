@@ -3,7 +3,8 @@
   const sourcePicker = document.querySelector(".home-search-sources");
   const resultRoot = document.querySelector("#searchResults");
   const resultList = document.querySelector("#searchResultList");
-  if (!input || !sourcePicker || !resultRoot || !resultList) return;
+  const status = document.querySelector("#homeSearchStatus");
+  if (!input || !sourcePicker || !resultRoot || !resultList || !status) return;
 
   const escapeHtml = (value) => String(value || "").replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
   const normalize = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -117,11 +118,11 @@
     const request = ++requestNumber;
     const query = input.value.trim();
     resultList.replaceChildren();
-    if (!query) { resultRoot.hidden = true; return; }
+    if (!query) { status.textContent = ""; resultRoot.hidden = true; return; }
     resultRoot.hidden = false;
     const sources = selectedSources();
-    if (!sources.size) { resultList.innerHTML = '<p class="no-results">Select at least one source to search.</p>'; return; }
-    resultList.innerHTML = '<p class="home-search-result-status">Searching selected sources…</p>';
+    if (!sources.size) { status.textContent = "Select at least one source to search."; return; }
+    status.textContent = "Searching selected sources…";
     const items = [];
     if (sources.has("archive")) items.push(...renderArchive(query));
     if (sources.has("members")) items.push(...renderMembers(query));
@@ -138,15 +139,14 @@
         }
         items.push(...selected.slice(0, 60).map((record) => discoveryArticle(record, people, query)));
       } catch (error) {
-        console.error(error); resultList.innerHTML = '<p class="no-results">The selected historical sources could not be searched.</p>'; return;
+        if (request !== requestNumber) return;
+        console.error(error); status.textContent = "The selected historical sources could not be searched."; return;
       }
     }
     if (request !== requestNumber) return;
     resultList.replaceChildren();
-    const status = document.createElement("p"); status.className = "home-search-result-status"; status.textContent = `${items.length.toLocaleString()} result${items.length === 1 ? "" : "s"} shown from the selected sources.`; resultList.append(status);
-    const mobileCount = document.querySelector("#homeResultsCount");
-    if (mobileCount) mobileCount.textContent = `${items.length.toLocaleString()} match${items.length === 1 ? "" : "es"}`;
-    if (items.length) resultList.append(...items); else resultList.insertAdjacentHTML("beforeend", '<p class="no-results">No records matched this search in the selected sources.</p>');
+    status.textContent = items.length ? `${items.length.toLocaleString()} match${items.length === 1 ? "" : "es"}` : "No records matched this search in the selected sources.";
+    if (items.length) resultList.append(...items);
   }
 
   function queueRender() { clearTimeout(debounceTimer); debounceTimer = setTimeout(render, 190); }
@@ -168,21 +168,17 @@
     button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="m14 14 5 5"/></svg>';
     form.append(button);
   }
-  let mobileHeading = resultRoot.querySelector(".mobile-search-results-heading");
-  if (!mobileHeading) {
-    mobileHeading = document.createElement("div"); mobileHeading.className = "mobile-search-results-heading";
-    mobileHeading.innerHTML = '<div><h3 id="homeResultsTitle">Search results</h3><p id="homeResultsCount"></p></div><button id="homeChangeSearch" class="change-search" type="button">Change search</button>';
-    resultRoot.prepend(mobileHeading);
-  }
   form.addEventListener("submit", async (event) => {
-    event.preventDefault(); clearTimeout(debounceTimer); await render();
-    const query = input.value.trim();
-    if (!query || !matchMedia("(max-width: 620px)").matches) return;
-    document.querySelector("#homeResultsTitle").textContent = `Results for “${query}”`;
-    input.closest(".home-search").classList.add("home-search-results-mode");
-  });
-  document.querySelector("#homeChangeSearch")?.addEventListener("click", () => {
-    input.closest(".home-search").classList.remove("home-search-results-mode");
-    input.focus({ preventScroll: true });
+    event.preventDefault();
+    clearTimeout(debounceTimer);
+    const query = input.value;
+    const rendering = render();
+    const request = requestNumber;
+    await rendering;
+    if (request !== requestNumber || input.value !== query || resultRoot.hidden) return;
+    if (status.getBoundingClientRect().bottom > innerHeight - 50) {
+      status.focus({ preventScroll: true });
+      status.scrollIntoView({ block: "start" });
+    }
   });
 })();
